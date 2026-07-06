@@ -442,7 +442,7 @@ app.get("/api/hoadon/tim-kiem/:tuKhoa", async (req, res) => {
       `SELECT hdon.*, sv.HoVaTen
        FROM HoaDon hdon
        JOIN SinhVien sv ON hdon.MaSV = sv.MaSV
-       WHERE hdon.MaHoaDonn LIKE ?
+       WHERE hdon.MaHoaDon LIKE ?
        ORDER BY hdon.MaHoaDon`,
       [tuKhoa],
     );
