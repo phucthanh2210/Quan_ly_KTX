@@ -102,12 +102,15 @@ app.post("/api/phong", async (req, res) => {
       KhuVuc,
     ]);
     const result = rows[0];
-    // sp_ThemPhongMoi returns a plain "Mã phòng đã tồn tại!" message on conflict
-    // instead of signaling an error, so detect that case and report it as a 400.
+    // sp_ThemPhongMoi tự bắt lỗi bên trong (EXIT HANDLER FOR SQLEXCEPTION) và
+    // trả về một dòng Message bình thường thay vì ném exception ra ngoài, dù
+    // đó là mã phòng trùng ("đã tồn tại") hay bị trigger chặn vì sức chứa
+    // vượt quá 10 người ("Lỗi! Sức chứa..."). Cả hai trường hợp đều KHÔNG
+    // thêm được phòng nên phải trả về 400, không thể chỉ kiểm tra "đã tồn tại".
     if (
       result &&
       typeof result.Message === "string" &&
-      result.Message.includes("đã tồn tại")
+      !result.Message.includes("thành công")
     ) {
       return res.status(400).json(result);
     }
