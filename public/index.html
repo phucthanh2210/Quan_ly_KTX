@@ -1,495 +1,465 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="vi">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Quản Lý KTX</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <div class="app">
-      <!-- Sidebar: styled like a dormitory directory board -->
-      <aside class="sidebar">
-        <div class="brand">
-          <span class="brand-mark">KTX</span>
-          <div class="brand-text">
-            <span class="brand-title">Ký Túc Xá</span>
-            <span class="brand-sub">Hệ thống quản lý</span>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý Ký Túc Xá - Nhóm 7</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="dark-theme">
+  <!-- Background Animation -->
+  <div class="bg-animation">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar glass-panel">
+      <div class="sidebar-header">
+        <div class="logo-icon"><i class="fa-solid fa-building-user"></i></div>
+        <h2>QL KTX</h2>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#dashboard" class="nav-item active" data-target="dashboard">
+          <i class="fa-solid fa-chart-pie"></i> <span>Tổng quan</span>
+        </a>
+        <a href="#phongktx" class="nav-item" data-target="phongktx">
+          <i class="fa-solid fa-door-open"></i> <span>Phòng KTX</span>
+        </a>
+        <a href="#sinhvien" class="nav-item" data-target="sinhvien">
+          <i class="fa-solid fa-user-graduate"></i> <span>Sinh Viên</span>
+        </a>
+        <a href="#hopdong" class="nav-item" data-target="hopdong">
+          <i class="fa-solid fa-file-contract"></i> <span>Hợp Đồng</span>
+        </a>
+        <a href="#hoadon" class="nav-item" data-target="hoadon">
+          <i class="fa-solid fa-file-invoice-dollar"></i> <span>Hóa Đơn</span>
+        </a>
+        <a href="#deadlock" class="nav-item" data-target="deadlock">
+          <i class="fa-solid fa-shield-halved"></i> <span>Deadlock Logs</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="theme-switch" id="theme-switch">
+          <i class="fa-solid fa-moon"></i>
+          <span>Dark Mode</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Topbar -->
+      <header class="topbar glass-panel">
+        <div class="page-title">
+          <h1 id="current-page-title">Tổng quan hệ thống</h1>
+        </div>
+        <div class="topbar-actions">
+          <div class="user-profile">
+            <div class="avatar">N7</div>
+            <span>Admin Nhóm 7</span>
           </div>
         </div>
+      </header>
 
-        <nav class="nav">
-          <button class="nav-item is-active" data-view="dashboard">
-            <span class="nav-tag">00</span> Tổng quan
-          </button>
-          <button class="nav-item" data-view="phong">
-            <span class="nav-tag">01</span> Phòng KTX
-          </button>
-          <button class="nav-item" data-view="sinhvien">
-            <span class="nav-tag">02</span> Sinh viên
-          </button>
-          <button class="nav-item" data-view="hopdong">
-            <span class="nav-tag">03</span> Hợp đồng
-          </button>
-          <button class="nav-item" data-view="hoadon">
-            <span class="nav-tag">04</span> Hóa đơn
-          </button>
-        </nav>
-
-        <div class="sidebar-foot">
-          <span class="dot" id="dbStatusDot"></span>
-          <span id="dbStatusText">Đang kiểm tra kết nối…</span>
-        </div>
-      </aside>
-
-      <!-- Main content -->
-      <main class="main">
-        <header class="topbar">
-          <h1 id="viewTitle">Tổng quan</h1>
-          <p id="viewSubtitle">
-            Toàn bộ tình hình ký túc xá trong một góc nhìn.
-          </p>
-        </header>
-
-        <div id="toast" class="toast"></div>
-
-        <!-- ============ DASHBOARD VIEW ============ -->
-        <section class="view is-active" id="view-dashboard">
-          <div class="stat-grid">
-            <div class="stat-card">
-              <span class="stat-label">Số phòng</span>
-              <span class="stat-value" id="statPhong">—</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-label">Sinh viên</span>
-              <span class="stat-value" id="statSV">—</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-label">Hợp đồng</span>
-              <span class="stat-value" id="statHD">—</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-label">Phòng còn trống</span>
-              <span class="stat-value" id="statPhongTrong">—</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-label">Hóa đơn chưa thanh toán</span>
-              <span class="stat-value" id="statHDChuaTT">—</span>
-            </div>
-            <div class="stat-card stat-card--accent">
-              <span class="stat-label">Tổng doanh thu đã thu</span>
-              <span class="stat-value" id="statDoanhThu">—</span>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Phòng còn chỗ trống</h2>
-            </div>
-            <div class="table-wrap">
-              <table id="tablePhongTrong">
-                <thead>
-                  <tr>
-                    <th>Mã phòng</th>
-                    <th>Tên phòng</th>
-                    <th>Tối đa</th>
-                    <th>Hiện tại</th>
-                    <th>Còn trống</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ============ PHÒNG KTX VIEW ============ -->
-        <section class="view" id="view-phong">
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Danh sách phòng</h2>
-              <div class="panel-actions">
-                <input
-                  type="search"
-                  id="searchPhong"
-                  placeholder="Tìm theo mã hoặc tên phòng…"
-                  class="input input--search"
-                />
-                <button class="btn btn--primary" id="btnNewPhong">
-                  + Thêm phòng
-                </button>
+      <!-- Views Container -->
+      <div class="views-container">
+        
+        <!-- ==================== DASHBOARD VIEW ==================== -->
+        <section id="dashboard" class="view-section active">
+          <div class="dashboard-stats">
+            <div class="stat-card glass-panel fade-in" style="--delay: 0.1s">
+              <div class="stat-icon"><i class="fa-solid fa-coins"></i></div>
+              <div class="stat-info">
+                <h3>Tổng doanh thu</h3>
+                <h2 id="dash-doanhthu">0 đ</h2>
               </div>
             </div>
-            <div class="table-wrap">
-              <table id="tablePhong">
-                <thead>
-                  <tr>
-                    <th>Mã phòng</th>
-                    <th>Tên phòng</th>
-                    <th>Khu vực</th>
-                    <th>Tối đa</th>
-                    <th>Hiện tại</th>
-                    <th>Giá phòng</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ============ SINH VIÊN VIEW ============ -->
-        <section class="view" id="view-sinhvien">
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Danh sách sinh viên</h2>
-              <div class="panel-actions">
-                <select id="searchSVMode" class="input" style="width: auto">
-                  <option value="ten">Tìm theo tên</option>
-                  <option value="ma">Tìm theo mã SV</option>
-                </select>
-                <input
-                  type="search"
-                  id="searchSV"
-                  placeholder="Tìm theo tên…"
-                  class="input input--search"
-                />
-                <select id="filterSVPhong" class="input" style="width: auto">
-                  <option value="">Tất cả phòng</option>
-                </select>
-                <button class="btn btn--primary" id="btnNewSV">
-                  + Thêm sinh viên
-                </button>
+            <div class="stat-card glass-panel fade-in" style="--delay: 0.2s">
+              <div class="stat-icon warning"><i class="fa-solid fa-file-invoice"></i></div>
+              <div class="stat-info">
+                <h3>Hóa đơn chưa TT</h3>
+                <h2 id="dash-hoadon-chuatt">0</h2>
               </div>
             </div>
-            <div class="table-wrap">
-              <table id="tableSV">
-                <thead>
-                  <tr>
-                    <th>Mã SV</th>
-                    <th>Họ và tên</th>
-                    <th>Giới tính</th>
-                    <th>Ngày sinh</th>
-                    <th>SĐT</th>
-                    <th>Phòng</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
           </div>
-
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Thống kê sinh viên theo khu vực</h2>
-            </div>
-            <div class="table-wrap">
-              <table id="tableThongKeKhuVuc">
-                <thead>
-                  <tr>
-                    <th>Khu vực</th>
-                    <th>Tổng số sinh viên</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ============ HỢP ĐỒNG VIEW ============ -->
-        <section class="view" id="view-hopdong">
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Danh sách hợp đồng</h2>
-            </div>
-            <div class="table-wrap">
-              <table id="tableHopDong">
-                <thead>
-                  <tr>
-                    <th>Mã HĐ</th>
-                    <th>Sinh viên</th>
-                    <th>Phòng</th>
-                    <th>Bắt đầu</th>
-                    <th>Kết thúc</th>
-                    <th>Trạng thái</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ============ HÓA ĐƠN VIEW ============ -->
-        <section class="view" id="view-hoadon">
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Danh sách hóa đơn</h2>
-              <div class="panel-actions">
-                <input
-                  type="search"
-                  id="searchHoaDon"
-                  placeholder="Tìm theo mã hóa đơn…"
-                  class="input input--search"
-                />
+          
+          <div class="dashboard-grid">
+            <div class="dashboard-card glass-panel fade-in" style="--delay: 0.3s">
+              <div class="card-header">
+                <h3>Phòng trống</h3>
+              </div>
+              <div class="table-responsive">
+                <table id="table-phongtrong" class="modern-table">
+                  <thead>
+                    <tr>
+                      <th>Phòng</th>
+                      <th>Chỗ trống</th>
+                    </tr>
+                  </thead>
+                  <tbody><!-- Render by JS --></tbody>
+                </table>
               </div>
             </div>
-            <div class="table-wrap">
-              <table id="tableHoaDon">
-                <thead>
-                  <tr>
-                    <th>Mã hóa đơn</th>
-                    <th>Mã HĐ</th>
-                    <th>Sinh viên</th>
-                    <th>Số tiền</th>
-                    <th>Ngày lập</th>
-                    <th>Trạng thái</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
+            <div class="dashboard-card glass-panel fade-in" style="--delay: 0.4s">
+              <div class="card-header">
+                <h3>Thống kê sinh viên theo khu</h3>
+              </div>
+              <div class="table-responsive">
+                <table id="table-sv-khu" class="modern-table">
+                  <thead>
+                    <tr>
+                      <th>Khu vực</th>
+                      <th>Số SV</th>
+                    </tr>
+                  </thead>
+                  <tbody><!-- Render by JS --></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>
-      </main>
-    </div>
 
-    <!-- ============ MODAL: Thêm phòng ============ -->
-    <div class="modal-backdrop" id="modalPhong">
-      <div class="modal">
-        <div class="modal-head">
-          <h3>Thêm phòng mới</h3>
-          <button class="modal-close" data-close>&times;</button>
-        </div>
-        <form id="formPhong">
-          <div class="field">
-            <label>Mã phòng</label
-            ><input name="MaPhong" required placeholder="P301" />
-          </div>
-          <div class="field">
-            <label>Tên phòng</label
-            ><input name="TenPhong" required placeholder="Phòng 301 - Khu C" />
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label>Sức chứa tối đa</label
-              ><input
-                type="number"
-                name="SoLuongToiDa"
-                min="1"
-                max="10"
-                required
-              />
-            </div>
-            <div class="field">
-              <label>Giá phòng (VNĐ)</label
-              ><input type="number" name="GiaPhong" min="1" step="1" required />
+        <!-- ==================== PHÒNG KTX VIEW ==================== -->
+        <section id="phongktx" class="view-section">
+          <div class="action-bar glass-panel">
+            <button class="btn btn-primary" onclick="openModal('modal-phong')">
+              <i class="fa-solid fa-plus"></i> Thêm Phòng (CN6)
+            </button>
+            <div class="search-box">
+              <i class="fa-solid fa-search"></i>
+              <input type="text" id="search-phong" placeholder="Tìm kiếm phòng...">
             </div>
           </div>
-          <div class="field">
-            <label>Khu vực</label>
-            <select name="KhuVuc" required>
+          <div class="table-container glass-panel mt-4">
+            <table id="table-phong" class="modern-table full-width">
+              <thead>
+                <tr>
+                  <th>Mã Phòng</th>
+                  <th>Tên Phòng</th>
+                  <th>Sức Chứa</th>
+                  <th>Đã Ở</th>
+                  <th>Giá (VNĐ)</th>
+                  <th>Khu Vực</th>
+                  <th>Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody><!-- Render by JS --></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== SINH VIÊN VIEW ==================== -->
+        <section id="sinhvien" class="view-section">
+          <div class="action-bar glass-panel">
+            <button class="btn btn-primary" onclick="openModal('modal-sinhvien')">
+              <i class="fa-solid fa-plus"></i> Thêm SV & Hợp Đồng (CN7)
+            </button>
+            <div class="search-box">
+              <i class="fa-solid fa-search"></i>
+              <input type="text" id="search-sv-input" placeholder="Nhập mã hoặc tên SV... (CN10, CN11)">
+              <button class="btn btn-sm btn-secondary ml-2" onclick="searchSinhVien()">Tìm</button>
+            </div>
+          </div>
+          <div class="filter-bar mt-3">
+            <div class="input-group">
+              <input type="text" id="filter-phong-input" placeholder="Nhập mã phòng để lọc SV (CN12)">
+              <button class="btn btn-secondary" onclick="filterSinhVienTheoPhong()">Lọc theo phòng</button>
+              <button class="btn btn-outline" onclick="loadSinhVien()">Hiển thị tất cả</button>
+            </div>
+          </div>
+          <div class="table-container glass-panel mt-4">
+            <table id="table-sinhvien" class="modern-table full-width">
+              <thead>
+                <tr>
+                  <th>Mã SV</th>
+                  <th>Họ Tên</th>
+                  <th>Ngày Sinh</th>
+                  <th>Giới Tính</th>
+                  <th>SĐT</th>
+                  <th>Phòng</th>
+                  <th>Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody><!-- Render by JS --></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== HỢP ĐỒNG VIEW ==================== -->
+        <section id="hopdong" class="view-section">
+          <div class="dashboard-stats mb-4" id="stats-hopdong">
+            <!-- Render by JS -->
+          </div>
+          <div class="table-container glass-panel">
+            <table id="table-hopdong" class="modern-table full-width">
+              <thead>
+                <tr>
+                  <th>Mã HĐ</th>
+                  <th>Mã SV</th>
+                  <th>Mã Phòng</th>
+                  <th>Bắt Đầu</th>
+                  <th>Kết Thúc</th>
+                  <th>Trạng Thái</th>
+                </tr>
+              </thead>
+              <tbody><!-- Render by JS --></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== HÓA ĐƠN VIEW ==================== -->
+        <section id="hoadon" class="view-section">
+          <div class="action-bar glass-panel">
+            <div class="d-flex align-items-center">
+              <button class="btn btn-success" onclick="thanhtoanHangLoat()">
+                <i class="fa-solid fa-check-double"></i> Thanh toán hàng loạt (CN18)
+              </button>
+              <span class="text-hint ml-3"><i class="fa-solid fa-info-circle"></i> Transaction: Rollback nếu 1 HĐ lỗi</span>
+            </div>
+            <div class="filter-box">
+              <select id="filter-hoadon" onchange="loadHoaDon(this.value)">
+                <option value="">Tất cả hóa đơn</option>
+                <option value="Chưa thanh toán">Chưa thanh toán</option>
+                <option value="Đã thanh toán">Đã thanh toán</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-container glass-panel mt-4">
+            <table id="table-hoadon" class="modern-table full-width">
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="check-all-hoadon" onchange="toggleCheckAll(this)"></th>
+                  <th>Mã Hóa Đơn</th>
+                  <th>Mã HĐ</th>
+                  <th>Mã SV</th>
+                  <th>Số Tiền</th>
+                  <th>Trạng Thái</th>
+                  <th>Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody><!-- Render by JS --></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== DEADLOCK VIEW ==================== -->
+        <section id="deadlock" class="view-section">
+          <div class="alert alert-info glass-panel mb-4">
+            <i class="fa-solid fa-shield-cat"></i>
+            <div>
+              <strong>Deadlock Handler Mechanism (CN19):</strong> Tính năng cập nhật giá phòng sử dụng <code>sp_CapNhatGiaPhong_AnToanDeadlock</code>.
+              Hệ thống tự động phát hiện Deadlock và Retry tối đa 3 lần. Các sự kiện được ghi log vào bảng dưới đây.
+            </div>
+          </div>
+          <div class="table-container glass-panel">
+            <table id="table-deadlock" class="modern-table full-width">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Thời Gian</th>
+                  <th>Thao Tác</th>
+                  <th>Retry</th>
+                  <th>Trạng Thái</th>
+                  <th>Chi Tiết</th>
+                </tr>
+              </thead>
+              <tbody><!-- Render by JS --></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  
+  <!-- Modal Thêm Phòng -->
+  <div id="modal-phong" class="modal-overlay">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3>Thêm Phòng Mới (Trigger kt sức chứa <= 10)</h3>
+        <button class="close-btn" onclick="closeModal('modal-phong')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-phong" onsubmit="event.preventDefault(); submitPhong();">
+          <div class="form-group">
+            <label>Mã Phòng</label>
+            <input type="text" id="p-ma" required>
+          </div>
+          <div class="form-group">
+            <label>Tên Phòng</label>
+            <input type="text" id="p-ten" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Sức Chứa</label>
+              <input type="number" id="p-suc" min="1" required>
+            </div>
+            <div class="form-group">
+              <label>Giá Phòng</label>
+              <input type="number" id="p-gia" min="0" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Khu Vực</label>
+            <select id="p-khu">
               <option value="Nam">Nam</option>
               <option value="Nữ">Nữ</option>
             </select>
           </div>
-          <p class="field-hint">
-            Quy định: sức chứa tối đa không vượt quá 10 người/phòng.
-          </p>
-          <div class="modal-actions">
-            <button type="button" class="btn btn--ghost" data-close>Hủy</button>
-            <button type="submit" class="btn btn--primary">Thêm phòng</button>
+          <div class="modal-actions mt-4">
+            <button type="button" class="btn btn-outline" onclick="closeModal('modal-phong')">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu Phòng</button>
           </div>
         </form>
       </div>
     </div>
+  </div>
 
-    <!-- ============ MODAL: Sửa giá phòng ============ -->
-    <div class="modal-backdrop" id="modalGiaPhong">
-      <div class="modal">
-        <div class="modal-head">
-          <h3>Sửa giá phòng</h3>
-          <button class="modal-close" data-close>&times;</button>
-        </div>
-        <form id="formGiaPhong">
-          <input type="hidden" name="MaPhong" />
-          <div class="field">
-            <label>Mã phòng</label><input class="readonly-display" disabled />
+  <!-- Modal Sửa Giá Phòng -->
+  <div id="modal-gia-phong" class="modal-overlay">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3>Cập Nhật Giá Phòng (Deadlock Handled)</h3>
+        <button class="close-btn" onclick="closeModal('modal-gia-phong')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-gia-phong" onsubmit="event.preventDefault(); submitSuaGiaPhong();">
+          <input type="hidden" id="edit-p-ma">
+          <div class="form-group">
+            <label>Giá Mới (VNĐ)</label>
+            <input type="number" id="edit-p-gia" required>
           </div>
-          <div class="field">
-            <label>Giá phòng mới (VNĐ)</label
-            ><input
-              type="number"
-              name="GiaPhongMoi"
-              min="1"
-              step="1"
-              required
-            />
-          </div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn--ghost" data-close>Hủy</button>
-            <button type="submit" class="btn btn--primary">Cập nhật</button>
+          <div class="modal-actions mt-4">
+            <button type="button" class="btn btn-outline" onclick="closeModal('modal-gia-phong')">Hủy</button>
+            <button type="submit" class="btn btn-warning">Cập Nhật</button>
           </div>
         </form>
       </div>
     </div>
+  </div>
 
-    <!-- ============ MODAL: Thêm sinh viên (kèm hợp đồng + hóa đơn) ============ -->
-    <div class="modal-backdrop" id="modalSV">
-      <div class="modal modal--wide">
-        <div class="modal-head">
-          <h3>Thêm sinh viên mới</h3>
-          <button class="modal-close" data-close>&times;</button>
-        </div>
-        <form id="formSV">
-          <p class="field-hint">
-            Thêm sinh viên sẽ tự động tạo hợp đồng và hóa đơn đầu tiên tương
-            ứng.
-          </p>
-
-          <div class="form-section">
-            <span class="form-section-tag">Thông tin sinh viên</span>
-            <div class="field-row">
-              <div class="field">
-                <label>Mã sinh viên</label
-                ><input name="MaSV" required placeholder="SV010" />
+  <!-- Modal Thêm SV (Giao tác 3 bước) -->
+  <div id="modal-sinhvien" class="modal-overlay">
+    <div class="modal-content glass-panel wide">
+      <div class="modal-header">
+        <h3>Thêm SV, Hợp Đồng & Hóa Đơn (Transaction All-or-Nothing)</h3>
+        <button class="close-btn" onclick="closeModal('modal-sinhvien')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-sinhvien" onsubmit="event.preventDefault(); submitSinhVien();">
+          <div class="grid-2-col">
+            <div class="form-section">
+              <h4>Thông tin Sinh Viên</h4>
+              <div class="form-group">
+                <label>Mã SV</label>
+                <input type="text" id="sv-ma" required>
               </div>
-              <div class="field">
-                <label>Họ và tên</label
-                ><input name="HoTen" required placeholder="Nguyễn Văn A" />
+              <div class="form-group">
+                <label>Họ và Tên</label>
+                <input type="text" id="sv-ten" required>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Ngày Sinh</label>
+                  <input type="date" id="sv-ngay" required>
+                </div>
+                <div class="form-group">
+                  <label>Giới Tính</label>
+                  <select id="sv-gioi">
+                    <option value="Nam">Nam</option>
+                    <option value="Nữ">Nữ</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Địa Chỉ</label>
+                <input type="text" id="sv-diachi" required>
+              </div>
+              <div class="form-group">
+                <label>Số Điện Thoại</label>
+                <input type="text" id="sv-sdt" required>
               </div>
             </div>
-            <div class="field-row">
-              <div class="field">
-                <label>Ngày sinh</label
-                ><input type="date" name="NgaySinh" required />
+            <div class="form-section">
+              <h4>Thông tin Hợp Đồng & Hóa Đơn</h4>
+              <div class="form-group">
+                <label>Chọn Phòng (kt đầy bằng trigger)</label>
+                <input type="text" id="sv-phong" placeholder="VD: P101" required>
               </div>
-              <div class="field">
-                <label>Giới tính</label>
-                <select name="GioiTinh" required>
-                  <option value="Nam">Nam</option>
-                  <option value="Nữ">Nữ</option>
-                </select>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Mã Hợp Đồng</label>
+                  <input type="text" id="sv-hd-ma" required>
+                </div>
+                <div class="form-group">
+                  <label>Mã Hóa Đơn</label>
+                  <input type="text" id="sv-hdon-ma" required>
+                </div>
               </div>
-            </div>
-            <div class="field-row">
-              <div class="field">
-                <label>Địa chỉ</label
-                ><input name="DiaChi" required placeholder="Hà Nội" />
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Ngày Bắt Đầu HĐ</label>
+                  <input type="date" id="sv-hd-bd" required>
+                </div>
+                <div class="form-group">
+                  <label>Ngày Kết Thúc HĐ</label>
+                  <input type="date" id="sv-hd-kt" required>
+                </div>
               </div>
-              <div class="field">
-                <label>Số điện thoại</label
-                ><input name="SDT" required placeholder="09xxxxxxxx" />
+              <div class="form-group">
+                <label>Số Tiền Hóa Đơn (VNĐ)</label>
+                <input type="number" id="sv-hdon-tien" required>
               </div>
             </div>
           </div>
-
-          <div class="form-section">
-            <span class="form-section-tag">Hợp đồng</span>
-            <div class="field-row">
-              <div class="field">
-                <label>Phòng</label>
-                <select name="MaPhong" id="selectMaPhongSV" required></select>
-              </div>
-              <div class="field">
-                <label>Mã hợp đồng</label
-                ><input name="MaHD" required placeholder="HD010" />
-              </div>
-            </div>
-            <div class="field-row">
-              <div class="field">
-                <label>Ngày bắt đầu</label
-                ><input type="date" name="NgayBD" required />
-              </div>
-              <div class="field">
-                <label>Ngày kết thúc</label
-                ><input type="date" name="NgayKT" required />
-              </div>
-            </div>
-          </div>
-
-          <div class="form-section">
-            <span class="form-section-tag">Hóa đơn đầu tiên</span>
-            <div class="field-row">
-              <div class="field">
-                <label>Mã hóa đơn</label
-                ><input name="MaHoaDon" required placeholder="HDON010" />
-              </div>
-              <div class="field">
-                <label>Số tiền (VNĐ)</label
-                ><input type="number" name="SoTien" min="1" step="1" required />
-              </div>
-            </div>
-          </div>
-
-          <div class="modal-actions">
-            <button type="button" class="btn btn--ghost" data-close>Hủy</button>
-            <button type="submit" class="btn btn--primary">
-              Thêm sinh viên
-            </button>
+          <div class="modal-actions mt-4">
+            <button type="button" class="btn btn-outline" onclick="closeModal('modal-sinhvien')">Hủy</button>
+            <button type="submit" class="btn btn-primary">Thực Thi Giao Tác</button>
           </div>
         </form>
       </div>
     </div>
+  </div>
 
-    <!-- ============ MODAL: Sửa sinh viên ============ -->
-    <div class="modal-backdrop" id="modalSuaSV">
-      <div class="modal">
-        <div class="modal-head">
-          <h3>Sửa thông tin sinh viên</h3>
-          <button class="modal-close" data-close>&times;</button>
-        </div>
-        <form id="formSuaSV">
-          <input type="hidden" name="MaSV" />
-          <div class="field">
-            <label>Mã sinh viên</label
-            ><input class="readonly-display" disabled />
+  <!-- Modal Chuyển Phòng (Savepoint) -->
+  <div id="modal-chuyen-phong" class="modal-overlay">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3>Chuyển Phòng (Savepoint / Rollback to SP)</h3>
+        <button class="close-btn" onclick="closeModal('modal-chuyen-phong')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-chuyen-phong" onsubmit="event.preventDefault(); submitChuyenPhong();">
+          <input type="hidden" id="chuyen-sv-ma">
+          <div class="form-group">
+            <label>Phòng Mới</label>
+            <input type="text" id="chuyen-p-ma" placeholder="Nhập mã phòng mới..." required>
           </div>
-          <div class="field">
-            <label>Họ và tên</label><input name="HoVaTen" required />
-          </div>
-          <div class="field">
-            <label>Địa chỉ</label><input name="DiaChi" required />
-          </div>
-          <div class="field">
-            <label>Số điện thoại</label><input name="SoDienThoai" required />
+          <div class="text-hint mb-3">
+            Hệ thống sẽ trừ chỗ phòng cũ tạo <strong>SAVEPOINT</strong>. 
+            Nếu phòng mới đầy hoặc sai khu vực sẽ <strong>ROLLBACK TO SAVEPOINT</strong>.
           </div>
           <div class="modal-actions">
-            <button type="button" class="btn btn--ghost" data-close>Hủy</button>
-            <button type="submit" class="btn btn--primary">Lưu thay đổi</button>
+            <button type="button" class="btn btn-outline" onclick="closeModal('modal-chuyen-phong')">Hủy</button>
+            <button type="submit" class="btn btn-info">Chuyển Phòng</button>
           </div>
         </form>
       </div>
     </div>
+  </div>
 
-    <!-- ============ MODAL: Xác nhận xóa (dùng chung) ============ -->
-    <div class="modal-backdrop" id="modalConfirm">
-      <div class="modal modal--small">
-        <div class="modal-head">
-          <h3 id="confirmTitle">Xác nhận</h3>
-          <button class="modal-close" data-close>&times;</button>
-        </div>
-        <p id="confirmMessage" class="confirm-message"></p>
-        <div class="modal-actions">
-          <button type="button" class="btn btn--ghost" data-close>Hủy</button>
-          <button type="button" class="btn btn--danger" id="btnConfirmAction">
-            Xóa
-          </button>
-        </div>
-      </div>
-    </div>
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container"></div>
 
-    <script src="script.js"></script>
-  </body>
+  <script src="js/app.js"></script>
+</body>
 </html>

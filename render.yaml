@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: quan-ly-ktx-nhom7
+    env: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DB_HOST
+        value: quan-ly-ktx-thanhphuchuynh2210-df36.e.aivencloud.com
+      - key: DB_PORT
+        value: 21252
+      - key: DB_USER
+        value: avnadmin
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: defaultdb
+      - key: NODE_VERSION
+        value: 18.17.1

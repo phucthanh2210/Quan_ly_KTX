@@ -1,547 +1,274 @@
-require("dotenv").config();
-const express = require("express");
-const cors = require("cors");
-const mysql = require("mysql2/promise");
-const path = require("path");
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const pool = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Middleware
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, 'public')));
 
-// ---------------------------------------------------------------------------
-// Database pool
-// ---------------------------------------------------------------------------
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  ssl: { rejectUnauthorized: false }, // Aiven requires SSL
-});
+// ==========================================
+// API PHÒNG KTX
+// ==========================================
 
-// Helper: run a plain SELECT/INSERT/UPDATE/DELETE and return rows
-async function query(sql, params = []) {
-  const [rows] = await pool.query(sql, params);
-  return rows;
-}
-
-// Helper: run a CALL to a stored procedure and return just the first
-// result set's rows. mysql2 returns CALL results as:
-//   [ [ <rows of 1st result set>, ..., OkPacket ], fields ]
-// so this needs one extra unwrap compared to a plain query.
-async function callProcedure(sql, params = []) {
-  const [result] = await pool.query(sql, params);
-  return result[0]; // rows of the first (and usually only) result set
-}
-
-// Helper: send a friendly error message extracted from a MySQL error
-function dbErrorMessage(err) {
-  // SIGNAL SQLSTATE '45000' errors surface as err.sqlMessage
-  return err.sqlMessage || err.message || "Lỗi cơ sở dữ liệu không xác định";
-}
-
-// ---------------------------------------------------------------------------
-// Health check
-// ---------------------------------------------------------------------------
-app.get("/api/health", async (req, res) => {
+// Lấy danh sách phòng
+app.get('/api/phong', async (req, res) => {
   try {
-    await pool.query("SELECT 1");
-    res.json({ ok: true, message: "Kết nối cơ sở dữ liệu thành công" });
-  } catch (err) {
-    res.status(500).json({ ok: false, message: dbErrorMessage(err) });
-  }
-});
-
-// ===========================================================================
-// PHÒNG KTX (PhongKTX)
-// ===========================================================================
-
-// Lấy danh sách tất cả phòng
-app.get("/api/phong", async (req, res) => {
-  try {
-    const rows = await query("SELECT * FROM PhongKTX ORDER BY MaPhong");
+    const [rows] = await pool.query('SELECT * FROM PhongKTX');
     res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
-// Lấy 1 phòng theo mã
-app.get("/api/phong/:maPhong", async (req, res) => {
+// Thêm phòng mới (Gọi SP sp_ThemPhongMoi)
+app.post('/api/phong', async (req, res) => {
+  const { maPhong, tenPhong, soLuongToiDa, giaPhong, khuVuc } = req.body;
   try {
-    const rows = await query("SELECT * FROM PhongKTX WHERE MaPhong = ?", [
-      req.params.maPhong,
-    ]);
-    if (rows.length === 0)
-      return res.status(404).json({ message: "Không tìm thấy phòng" });
+    const [result] = await pool.query('CALL sp_ThemPhongMoi(?, ?, ?, ?, ?)', 
+      [maPhong, tenPhong, soLuongToiDa, giaPhong, khuVuc]);
+    // The SP returns a message
+    res.json({ message: result[0][0].Message });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Sửa giá phòng - An toàn deadlock (Gọi SP sp_CapNhatGiaPhong_AnToanDeadlock)
+app.put('/api/phong/:id/gia', async (req, res) => {
+  const { giaPhongMoi } = req.body;
+  try {
+    const [result] = await pool.query('CALL sp_CapNhatGiaPhong_AnToanDeadlock(?, ?)', 
+      [req.params.id, giaPhongMoi]);
+    res.json({ message: result[0][0].KetQua });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Xóa phòng (Gọi SP sp_XoaPhongKTX)
+app.delete('/api/phong/:id', async (req, res) => {
+  try {
+    const [result] = await pool.query('CALL sp_XoaPhongKTX(?)', [req.params.id]);
+    res.json({ message: result[0][0].Message });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// ==========================================
+// API SINH VIÊN
+// ==========================================
+
+// Lấy danh sách sinh viên
+app.get('/api/sinhvien', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM SinhVien');
+    res.json(rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Tìm sinh viên (theo mã hoặc tên)
+app.get('/api/sinhvien/search', async (req, res) => {
+  const { maSV, ten } = req.query;
+  try {
+    if (maSV) {
+      const [rows] = await pool.query('CALL TimSinhVien(?)', [maSV]);
+      res.json(rows[0]);
+    } else if (ten) {
+      const [rows] = await pool.query('CALL TimSinhVienTheoTen(?)', [ten]);
+      res.json(rows[0]);
+    } else {
+      res.status(400).json({ error: 'Vui lòng cung cấp mã sinh viên hoặc tên' });
+    }
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Sinh viên theo phòng
+app.get('/api/sinhvien/phong/:maPhong', async (req, res) => {
+  try {
+    const [rows] = await pool.query('CALL TimSinhVienTheoPhong(?)', [req.params.maPhong]);
     res.json(rows[0]);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
-// Thêm phòng mới -> dùng sp_ThemPhongMoi (trigger trg_KiemTraSucChuaPhong sẽ chặn nếu > 10)
-app.post("/api/phong", async (req, res) => {
-  const { MaPhong, TenPhong, SoLuongToiDa, GiaPhong, KhuVuc } = req.body;
-  if (!MaPhong || !TenPhong || !SoLuongToiDa || !GiaPhong || !KhuVuc) {
-    return res.status(400).json({ message: "Thiếu thông tin phòng" });
-  }
-  try {
-    const rows = await callProcedure("CALL sp_ThemPhongMoi(?, ?, ?, ?, ?)", [
-      MaPhong,
-      TenPhong,
-      SoLuongToiDa,
-      GiaPhong,
-      KhuVuc,
-    ]);
-    const result = rows[0];
-    // sp_ThemPhongMoi tự bắt lỗi bên trong (EXIT HANDLER FOR SQLEXCEPTION) và
-    // trả về một dòng Message bình thường thay vì ném exception ra ngoài, dù
-    // đó là mã phòng trùng ("đã tồn tại") hay bị trigger chặn vì sức chứa
-    // vượt quá 10 người ("Lỗi! Sức chứa..."). Cả hai trường hợp đều KHÔNG
-    // thêm được phòng nên phải trả về 400, không thể chỉ kiểm tra "đã tồn tại".
-    if (
-      result &&
-      typeof result.Message === "string" &&
-      !result.Message.includes("thành công")
-    ) {
-      return res.status(400).json(result);
-    }
-    res.json(result);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// Sửa giá phòng -> dùng sp_SuaGiaPhong
-app.put("/api/phong/:maPhong/gia", async (req, res) => {
-  const { GiaPhongMoi } = req.body;
-  if (GiaPhongMoi === undefined || GiaPhongMoi === null || GiaPhongMoi === "") {
-    return res.status(400).json({ message: "Thiếu giá phòng mới" });
-  }
-  try {
-    const rows = await callProcedure("CALL sp_SuaGiaPhong(?, ?)", [
-      req.params.maPhong,
-      GiaPhongMoi,
-    ]);
-    const result = rows[0];
-    if (
-      result &&
-      typeof result.Message === "string" &&
-      result.Message.includes("Không tìm thấy")
-    ) {
-      return res.status(404).json(result);
-    }
-    res.json(result);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// Xóa phòng -> dùng sp_XoaPhongKTX (trigger trg_ChanXoaPhong_CoSinhVien sẽ chặn nếu còn SV)
-app.delete("/api/phong/:maPhong", async (req, res) => {
-  try {
-    const rows = await callProcedure("CALL sp_XoaPhongKTX(?)", [
-      req.params.maPhong,
-    ]);
-    res.json(rows[0]);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// Tìm kiếm phòng theo mã hoặc tên phòng (LIKE search, vì SQL gốc không có
-// procedure tìm phòng — chỉ có tìm sinh viên theo phòng)
-app.get("/api/phong/tim-kiem/:tuKhoa", async (req, res) => {
-  try {
-    const tuKhoa = `%${req.params.tuKhoa}%`;
-    const rows = await query(
-      "SELECT * FROM PhongKTX WHERE MaPhong LIKE ? OR TenPhong LIKE ? ORDER BY MaPhong",
-      [tuKhoa, tuKhoa],
-    );
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// View: Thống kê phòng trống
-app.get("/api/phong/thong-ke/trong", async (req, res) => {
-  try {
-    const rows = await query("SELECT * FROM View_ThongKePhongTrong");
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// View: Danh sách sinh viên theo phòng (tất cả phòng)
-app.get("/api/phong/danh-sach-sinh-vien", async (req, res) => {
-  try {
-    const rows = await query("SELECT * FROM View_DanhSachSinhVienTheoPhong");
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// Procedure: Tìm sinh viên theo 1 phòng cụ thể
-app.get("/api/phong/:maPhong/sinh-vien", async (req, res) => {
-  try {
-    const rows = await callProcedure("CALL TimSinhVienTheoPhong(?)", [
-      req.params.maPhong,
-    ]);
-    res.json(rows);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// ===========================================================================
-// SINH VIÊN (SinhVien)
-// ===========================================================================
-
-// Danh sách tất cả sinh viên
-app.get("/api/sinhvien", async (req, res) => {
-  try {
-    const rows = await query("SELECT * FROM SinhVien ORDER BY MaSV");
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// Tìm sinh viên theo mã -> dùng TimSinhVien
-app.get("/api/sinhvien/:maSV", async (req, res) => {
-  try {
-    const rows = await callProcedure("CALL TimSinhVien(?)", [req.params.maSV]);
-    if (rows.length === 1 && rows[0].ThongBao) {
-      return res.status(404).json({ message: rows[0].ThongBao });
-    }
-    res.json(rows);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// Tìm sinh viên theo tên -> dùng TimSinhVienTheoTen
-app.get("/api/sinhvien/tim-kiem/ten/:ten", async (req, res) => {
-  try {
-    const rows = await callProcedure("CALL TimSinhVienTheoTen(?)", [
-      req.params.ten,
-    ]);
-    res.json(rows);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// Thêm sinh viên + hợp đồng + hóa đơn cùng lúc -> sp_ThemSinhVienVaHopDong
-app.post("/api/sinhvien/full", async (req, res) => {
-  const {
-    MaSV,
-    HoTen,
-    NgaySinh,
-    GioiTinh,
-    DiaChi,
-    SDT,
-    MaPhong,
-    MaHD,
-    NgayBD,
-    NgayKT,
-    MaHoaDon,
-    SoTien,
+// Thêm sinh viên & hợp đồng
+app.post('/api/sinhvien', async (req, res) => {
+  const { 
+    maSV, hoVaTen, ngaySinh, gioiTinh, diaChi, soDienThoai, 
+    maPhong, maHD, ngayBD, ngayKT, maHoaDon, soTien 
   } = req.body;
-
-  const required = {
-    MaSV,
-    HoTen,
-    NgaySinh,
-    GioiTinh,
-    DiaChi,
-    SDT,
-    MaPhong,
-    MaHD,
-    NgayBD,
-    NgayKT,
-    MaHoaDon,
-    SoTien,
-  };
-  for (const [key, val] of Object.entries(required)) {
-    if (val === undefined || val === null || val === "") {
-      return res.status(400).json({ message: `Thiếu thông tin: ${key}` });
-    }
-  }
-
   try {
-    const rows = await callProcedure(
-      "CALL sp_ThemSinhVienVaHopDong(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [
-        MaSV,
-        HoTen,
-        NgaySinh,
-        GioiTinh,
-        DiaChi,
-        SDT,
-        MaPhong,
-        MaHD,
-        NgayBD,
-        NgayKT,
-        MaHoaDon,
-        SoTien,
-      ],
+    const [result] = await pool.query(
+      'CALL sp_ThemSinhVienVaHopDong(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [maSV, hoVaTen, ngaySinh, gioiTinh, diaChi, soDienThoai, maPhong, maHD, ngayBD, ngayKT, maHoaDon, soTien]
     );
-    const result = rows[0];
-    if (
-      result &&
-      typeof result.Message === "string" &&
-      result.Message.includes("thất bại")
-    ) {
-      return res.status(400).json(result);
-    }
-    res.json(result);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
+    res.json({ message: result[0][0].Message });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
   }
 });
 
-// Sửa thông tin sinh viên -> sp_SuaThongTinSinhVien
-app.put("/api/sinhvien/:maSV", async (req, res) => {
-  const { HoVaTen, DiaChi, SoDienThoai } = req.body;
-  if (!HoVaTen || !DiaChi || !SoDienThoai) {
-    return res.status(400).json({ message: "Thiếu thông tin cần sửa" });
-  }
+// Sửa thông tin sinh viên
+app.put('/api/sinhvien/:id', async (req, res) => {
+  const { hoVaTen, diaChi, soDienThoai } = req.body;
   try {
-    const rows = await callProcedure(
-      "CALL sp_SuaThongTinSinhVien(?, ?, ?, ?)",
-      [req.params.maSV, HoVaTen, DiaChi, SoDienThoai],
-    );
-    const result = rows[0];
-    if (
-      result &&
-      typeof result.Message === "string" &&
-      result.Message.includes("Không tìm thấy")
-    ) {
-      return res.status(404).json(result);
-    }
-    res.json(result);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
+    const [result] = await pool.query('CALL sp_SuaThongTinSinhVien(?, ?, ?, ?)', 
+      [req.params.id, hoVaTen, diaChi, soDienThoai]);
+    res.json({ message: result[0][0].Message });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
   }
 });
 
-// Xóa sinh viên -> sp_XoaSinhVien (xóa luôn hóa đơn/hợp đồng liên quan, trigger trừ sĩ số phòng)
-app.delete("/api/sinhvien/:maSV", async (req, res) => {
+// Xóa sinh viên
+app.delete('/api/sinhvien/:id', async (req, res) => {
   try {
-    const rows = await callProcedure("CALL sp_XoaSinhVien(?)", [
-      req.params.maSV,
-    ]);
+    const [result] = await pool.query('CALL sp_XoaSinhVien(?)', [req.params.id]);
+    res.json({ message: result[0][0].Message });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Chuyển phòng
+app.put('/api/sinhvien/:id/chuyenphong', async (req, res) => {
+  const { maPhongMoi } = req.body;
+  try {
+    const [result] = await pool.query('CALL sp_ChuyenPhongSinhVien(?, ?)', 
+      [req.params.id, maPhongMoi]);
+    res.json({ message: result[0][0].Message });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// ==========================================
+// API HỢP ĐỒNG
+// ==========================================
+
+// Lấy danh sách hợp đồng
+app.get('/api/hopdong', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM HopDong');
+    res.json(rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Thống kê hợp đồng
+app.get('/api/hopdong/thongke', async (req, res) => {
+  try {
+    const [rows] = await pool.query('CALL sp_ThongKeHopDongTheoTrangThai(NULL)');
     res.json(rows[0]);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
-// View: Thống kê sinh viên theo khu vực
-app.get("/api/sinhvien/thong-ke/khu-vuc", async (req, res) => {
+// ==========================================
+// API HÓA ĐƠN
+// ==========================================
+
+// Lấy danh sách hóa đơn
+app.get('/api/hoadon', async (req, res) => {
   try {
-    const rows = await query("SELECT * FROM View_ThongKeSinhVienTheoKhu");
+    const [rows] = await pool.query('SELECT * FROM HoaDon');
     res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
-// ===========================================================================
-// HỢP ĐỒNG (HopDong)
-// ===========================================================================
-
-// Danh sách tất cả hợp đồng (kèm tên SV và tên phòng cho dễ đọc)
-app.get("/api/hopdong", async (req, res) => {
+// Cập nhật trạng thái
+app.put('/api/hoadon/:id', async (req, res) => {
+  const { trangThai } = req.body;
   try {
-    const rows = await query(`
-      SELECT hd.*, sv.HoVaTen, p.TenPhong
-      FROM HopDong hd
-      JOIN SinhVien sv ON hd.MaSV = sv.MaSV
-      JOIN PhongKTX p ON hd.MaPhong = p.MaPhong
-      ORDER BY hd.MaHopDong
-    `);
+    const [result] = await pool.query('CALL sp_CapNhatTrangThaiHoaDon(?, ?)', 
+      [req.params.id, trangThai]);
+    res.json({ message: result[0][0].Message });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// Thanh toán hàng loạt
+app.post('/api/hoadon/thanhtoan-hangloat', async (req, res) => {
+  const { danhSachMaHoaDon } = req.body;
+  try {
+    const [result] = await pool.query('CALL sp_ThanhToanHoaDonHangLoat(?)', 
+      [danhSachMaHoaDon]);
+    res.json({ message: result[0][0].Message });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// ==========================================
+// API THỐNG KÊ & LOGS
+// ==========================================
+
+app.get('/api/thongke/phongtrong', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM View_ThongKePhongTrong');
     res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
-// Thống kê số lượng hợp đồng theo trạng thái -> sp_ThongKeHopDongTheoTrangThai
-app.get("/api/hopdong/thong-ke", async (req, res) => {
+app.get('/api/thongke/hoadon-chua-thanhtoan', async (req, res) => {
   try {
-    const trangThai = req.query.trangThai || null;
-    const rows = await callProcedure("CALL sp_ThongKeHopDongTheoTrangThai(?)", [
-      trangThai,
-    ]);
+    const [rows] = await pool.query('SELECT * FROM View_HoaDonChuaThanhToan');
     res.json(rows);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
-// Cập nhật trạng thái hợp đồng (CRUD đơn giản, không có sẵn procedure trong SQL gốc)
-app.put("/api/hopdong/:maHopDong/trang-thai", async (req, res) => {
-  const { TrangThai } = req.body;
-  const valid = ["Hoạt động", "Hết hạn", "Hủy"];
-  if (!valid.includes(TrangThai)) {
-    return res
-      .status(400)
-      .json({ message: `Trạng thái phải là một trong: ${valid.join(", ")}` });
-  }
+app.get('/api/thongke/doanhthu', async (req, res) => {
   try {
-    const result = await query(
-      "UPDATE HopDong SET TrangThai = ? WHERE MaHopDong = ?",
-      [TrangThai, req.params.maHopDong],
-    );
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: "Không tìm thấy hợp đồng" });
-    }
-    res.json({
-      Message: `Đã cập nhật trạng thái hợp đồng ${req.params.maHopDong} thành ${TrangThai}`,
-    });
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// ===========================================================================
-// HÓA ĐƠN (HoaDon)
-// ===========================================================================
-
-// Danh sách tất cả hóa đơn (kèm tên SV cho dễ đọc)
-app.get("/api/hoadon", async (req, res) => {
-  try {
-    const rows = await query(`
-      SELECT hdon.*, sv.HoVaTen
-      FROM HoaDon hdon
-      JOIN SinhVien sv ON hdon.MaSV = sv.MaSV
-      ORDER BY hdon.MaHoaDon
-    `);
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// Tìm kiếm hóa đơn theo mã (LIKE search, vì SQL gốc không có
-// procedure tìm hóa đơn — chỉ có cập nhật trạng thái theo mã)
-app.get("/api/hoadon/tim-kiem/:tuKhoa", async (req, res) => {
-  try {
-    const tuKhoa = `%${req.params.tuKhoa}%`;
-    const rows = await query(
-      `SELECT hdon.*, sv.HoVaTen
-       FROM HoaDon hdon
-       JOIN SinhVien sv ON hdon.MaSV = sv.MaSV
-       WHERE hdon.MaHoaDon LIKE ?
-       ORDER BY hdon.MaHoaDon`,
-      [tuKhoa],
-    );
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// View: Hóa đơn chưa thanh toán
-app.get("/api/hoadon/chua-thanh-toan", async (req, res) => {
-  try {
-    const rows = await query("SELECT * FROM View_HoaDonChuaThanhToan");
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// Cập nhật trạng thái thanh toán hóa đơn -> sp_CapNhatTrangThaiHoaDon
-app.put("/api/hoadon/:maHoaDon/trang-thai", async (req, res) => {
-  const { TrangThai } = req.body;
-  const valid = ["Đã thanh toán", "Chưa thanh toán"];
-  if (!valid.includes(TrangThai)) {
-    return res
-      .status(400)
-      .json({ message: `Trạng thái phải là một trong: ${valid.join(", ")}` });
-  }
-  try {
-    const rows = await callProcedure("CALL sp_CapNhatTrangThaiHoaDon(?, ?)", [
-      req.params.maHoaDon,
-      TrangThai,
-    ]);
-    const result = rows[0];
-    if (
-      result &&
-      typeof result.Message === "string" &&
-      result.Message.includes("Không tìm thấy")
-    ) {
-      return res.status(404).json(result);
-    }
-    res.json(result);
-  } catch (err) {
-    res.status(400).json({ message: dbErrorMessage(err) });
-  }
-});
-
-// Function: Tổng doanh thu KTX -> fn_TinhTongDoanhThu
-app.get("/api/hoadon/tong-doanh-thu", async (req, res) => {
-  try {
-    const rows = await query("SELECT fn_TinhTongDoanhThu() AS TongDoanhThu");
+    const [rows] = await pool.query('SELECT fn_TinhTongDoanhThu() AS TongDoanhThu');
     res.json(rows[0]);
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
-// ===========================================================================
-// DASHBOARD SUMMARY (tổng hợp nhiều chỉ số cho trang chủ)
-// ===========================================================================
-app.get("/api/dashboard", async (req, res) => {
+app.get('/api/thongke/sv-theo-khu', async (req, res) => {
   try {
-    const [phong] = await pool.query("SELECT COUNT(*) AS total FROM PhongKTX");
-    const [sv] = await pool.query("SELECT COUNT(*) AS total FROM SinhVien");
-    const [hd] = await pool.query("SELECT COUNT(*) AS total FROM HopDong");
-    const [hoaDonChuaTT] = await pool.query(
-      "SELECT COUNT(*) AS total FROM HoaDon WHERE TrangThai = 'Chưa thanh toán'",
-    );
-    const [doanhThu] = await pool.query(
-      "SELECT fn_TinhTongDoanhThu() AS TongDoanhThu",
-    );
-    const [phongTrong] = await pool.query(
-      "SELECT COUNT(*) AS total FROM View_ThongKePhongTrong",
-    );
-
-    res.json({
-      soPhong: phong[0].total,
-      soSinhVien: sv[0].total,
-      soHopDong: hd[0].total,
-      hoaDonChuaThanhToan: hoaDonChuaTT[0].total,
-      tongDoanhThu: doanhThu[0].TongDoanhThu,
-      soPhongTrong: phongTrong[0].total,
-    });
-  } catch (err) {
-    res.status(500).json({ message: dbErrorMessage(err) });
+    const [rows] = await pool.query('SELECT * FROM View_ThongKeSinhVienTheoKhu');
+    res.json(rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 
-// ---------------------------------------------------------------------------
-// Fallback: serve SPA index.html for any other GET (not /api)
-// ---------------------------------------------------------------------------
-app.get("*", (req, res, next) => {
-  if (req.path.startsWith("/api")) return next();
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+app.get('/api/logs/deadlock', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM DeadlockLog ORDER BY LogID DESC');
+    res.json(rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Catch-all route to serve the frontend for any unhandled routes
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 app.listen(PORT, () => {
-  console.log(`🏠 Quản lý KTX server đang chạy tại http://localhost:${PORT}`);
+  console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
 });
