@@ -145,7 +145,10 @@
               <span style="font-size: 1.2em;">↔</span>
               <input type="text" id="deadlock-phong2" placeholder="Phòng 2 (VD: P201)" style="width: 140px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: inherit;">
               <button class="btn btn-danger" onclick="hoanDoiGiaPhong()" id="btn-hoandoi">
-                <i class="fa-solid fa-bolt"></i> Hoán đổi giá (chờ 5s)
+                <i class="fa-solid fa-user"></i> Đổi bằng tay
+              </button>
+              <button class="btn btn-warning" onclick="autoDeadlock()" id="btn-auto-deadlock">
+                <i class="fa-solid fa-bolt"></i> Tự động tạo Deadlock!
               </button>
             </div>
           </div>

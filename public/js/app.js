@@ -615,7 +615,56 @@ async function hoanDoiGiaPhong() {
     statusDiv.innerHTML = `<div style="color: var(--danger-color);"><i class="fa-solid fa-times-circle"></i> Lỗi: ${e.message}</div>`;
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Hoán đổi giá (chờ 5s)';
+    btn.innerHTML = '<i class="fa-solid fa-user"></i> Đổi bằng tay';
     loadDeadlockLogs(); // Refresh logs to show the new deadlock/success event
+  }
+}
+
+async function autoDeadlock() {
+  const p1 = document.getElementById('deadlock-phong1').value.trim();
+  const p2 = document.getElementById('deadlock-phong2').value.trim();
+  const statusDiv = document.getElementById('deadlock-status');
+  const btn = document.getElementById('btn-auto-deadlock');
+
+  if (!p1 || !p2) {
+    showToast('Vui lòng nhập mã 2 phòng', 'error');
+    return;
+  }
+
+  // Update UI to show processing
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang gọi 2 API cùng lúc...';
+  statusDiv.style.display = 'block';
+  statusDiv.innerHTML = `
+    <div style="color: var(--warning-color); margin-bottom: 8px;">
+      <i class="fa-solid fa-bolt fa-bounce"></i> <strong>Đang bắn 2 request đồng thời vào server:</strong><br>
+      - Request 1: Hoán đổi ${p1} ↔ ${p2}<br>
+      - Request 2: Hoán đổi ${p2} ↔ ${p1}<br>
+      <em>(Vui lòng đợi ~5 giây để MySQL phát hiện Deadlock...)</em>
+    </div>
+  `;
+
+  try {
+    // Fire BOTH requests at the EXACT SAME TIME using Promise.all
+    const req1 = apiCall('/phong/hoandoi-gia', 'POST', { maPhong1: p1, maPhong2: p2 });
+    const req2 = apiCall('/phong/hoandoi-gia', 'POST', { maPhong1: p2, maPhong2: p1 });
+
+    const [res1, res2] = await Promise.all([req1, req2]);
+    
+    // Check results
+    let html = '';
+    html += `<div><strong>Request 1:</strong> ${res1.message}</div>`;
+    html += `<div><strong>Request 2:</strong> ${res2.message}</div>`;
+    statusDiv.innerHTML = `<div style="color: var(--success-color);"><i class="fa-solid fa-check-circle"></i> Hoàn thành! Xem kết quả bên dưới:<br>${html}</div>`;
+    
+  } catch (e) {
+    statusDiv.innerHTML = `<div style="color: var(--danger-color);"><i class="fa-solid fa-times-circle"></i> Có lỗi xảy ra: ${e.message}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Tự động tạo Deadlock!';
+    loadDeadlockLogs(); // Refresh logs to show the new deadlock
+    
+    // Also scroll to logs
+    document.getElementById('table-deadlock').scrollIntoView({ behavior: 'smooth' });
   }
 }
