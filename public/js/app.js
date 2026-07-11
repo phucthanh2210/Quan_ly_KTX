@@ -646,8 +646,9 @@ async function autoDeadlock() {
 
   try {
     // Fire BOTH requests at the EXACT SAME TIME using Promise.all
-    const req1 = apiCall('/phong/hoandoi-gia', 'POST', { maPhong1: p1, maPhong2: p2 });
-    const req2 = apiCall('/phong/hoandoi-gia', 'POST', { maPhong1: p2, maPhong2: p1 });
+    // Thêm query param ngẫu nhiên (?_t=...) để trình duyệt không tự động xếp hàng (queue) 2 request này
+    const req1 = apiCall('/phong/hoandoi-gia?_t=' + Date.now() + '1', 'POST', { maPhong1: p1, maPhong2: p2 });
+    const req2 = apiCall('/phong/hoandoi-gia?_t=' + Date.now() + '2', 'POST', { maPhong1: p2, maPhong2: p1 });
 
     const [res1, res2] = await Promise.all([req1, req2]);
     
