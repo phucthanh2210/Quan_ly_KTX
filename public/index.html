@@ -137,6 +137,22 @@
               <input type="text" id="search-phong" placeholder="Tìm kiếm phòng...">
             </div>
           </div>
+          
+          <div class="action-bar glass-panel mt-3">
+            <div class="d-flex align-items-center" style="gap: 12px; flex-wrap: wrap;">
+              <span style="font-weight: 600; white-space: nowrap;"><i class="fa-solid fa-shuffle"></i> Demo Deadlock (Hoán đổi giá):</span>
+              <input type="text" id="deadlock-phong1" placeholder="Phòng 1 (VD: P101)" style="width: 140px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: inherit;">
+              <span style="font-size: 1.2em;">↔</span>
+              <input type="text" id="deadlock-phong2" placeholder="Phòng 2 (VD: P201)" style="width: 140px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: inherit;">
+              <button class="btn btn-danger" onclick="hoanDoiGiaPhong()" id="btn-hoandoi">
+                <i class="fa-solid fa-bolt"></i> Hoán đổi giá (chờ 5s)
+              </button>
+            </div>
+          </div>
+          
+          <div id="deadlock-status" style="display: none;" class="glass-panel mt-3" style="padding: 16px;">
+          </div>
+          
           <div class="table-container glass-panel mt-4">
             <table id="table-phong" class="modern-table full-width">
               <thead>
@@ -223,7 +239,12 @@
               </button>
               <span class="text-hint ml-3"><i class="fa-solid fa-info-circle"></i> Transaction: Rollback nếu 1 HĐ lỗi</span>
             </div>
-            <div class="filter-box">
+            <div class="d-flex align-items-center mt-3 mt-md-0" style="gap: 12px;">
+              <div class="search-box">
+                <i class="fa-solid fa-search"></i>
+                <input type="text" id="search-hoadon" placeholder="Tìm mã hóa đơn..." oninput="searchHoaDon()">
+              </div>
+              <div class="filter-box">
               <select id="filter-hoadon" onchange="loadHoaDon(this.value)">
                 <option value="">Tất cả hóa đơn</option>
                 <option value="Chưa thanh toán">Chưa thanh toán</option>
@@ -254,25 +275,9 @@
           <div class="alert alert-info glass-panel mb-4">
             <i class="fa-solid fa-shield-cat"></i>
             <div>
-              <strong>Demo Deadlock trên Web:</strong> Mở trang này trên <strong>2 thiết bị</strong> (điện thoại + máy tính).
-              Nhập thứ tự phòng <strong>ngược nhau</strong> rồi bấm cùng lúc trong vòng 5 giây.<br>
-              <em>VD: Thiết bị 1: P101 ↔ P201 | Thiết bị 2: P201 ↔ P101 → DEADLOCK!</em>
+              <strong>Deadlock Handler Mechanism (CN19):</strong> Tính năng cập nhật giá phòng sử dụng <code>sp_CapNhatGiaPhong_AnToanDeadlock</code>.
+              Hệ thống tự động phát hiện Deadlock và Retry tối đa 3 lần. Các sự kiện được ghi log vào bảng dưới đây.
             </div>
-          </div>
-          
-          <div class="action-bar glass-panel mb-4">
-            <div class="d-flex align-items-center" style="gap: 12px; flex-wrap: wrap;">
-              <span style="font-weight: 600; white-space: nowrap;"><i class="fa-solid fa-shuffle"></i> Hoán đổi giá:</span>
-              <input type="text" id="deadlock-phong1" placeholder="Phòng 1 (VD: P101)" style="width: 140px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: inherit;">
-              <span style="font-size: 1.2em;">↔</span>
-              <input type="text" id="deadlock-phong2" placeholder="Phòng 2 (VD: P201)" style="width: 140px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: inherit;">
-              <button class="btn btn-danger" onclick="hoanDoiGiaPhong()" id="btn-hoandoi">
-                <i class="fa-solid fa-bolt"></i> Hoán đổi giá (chờ 5s)
-              </button>
-            </div>
-          </div>
-          
-          <div id="deadlock-status" style="display: none;" class="glass-panel mb-4" style="padding: 16px;">
           </div>
 
           <div class="table-container glass-panel">

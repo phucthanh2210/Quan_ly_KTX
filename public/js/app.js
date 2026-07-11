@@ -497,7 +497,17 @@ async function loadHoaDon(filterStatus = '') {
         </tr>
       `;
     });
-  } catch (e) { console.error(e); }
+} catch (e) { console.error(e); }
+}
+
+function searchHoaDon() {
+  const term = document.getElementById('search-hoadon').value.toLowerCase();
+  const rows = document.querySelectorAll('#table-hoadon tbody tr');
+  rows.forEach(row => {
+    // Mã hóa đơn is the second column (index 1)
+    const maHD = row.cells[1].innerText.toLowerCase();
+    row.style.display = maHD.includes(term) ? '' : 'none';
+  });
 }
 
 function toggleCheckAll(source) {
