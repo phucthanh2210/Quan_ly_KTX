@@ -215,6 +215,18 @@ app.post('/api/hoadon/thanhtoan-hangloat', async (req, res) => {
   }
 });
 
+// Hoán đổi giá 2 phòng (Demo Deadlock - SLEEP 5s để tạo cửa sổ lock)
+app.post('/api/phong/hoandoi-gia', async (req, res) => {
+  const { maPhong1, maPhong2 } = req.body;
+  try {
+    const [result] = await pool.query('CALL sp_HoanDoiGiaPhong(?, ?)', 
+      [maPhong1, maPhong2]);
+    res.json({ message: result[0][0].KetQua });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // ==========================================
 // API THỐNG KÊ & LOGS
 // ==========================================

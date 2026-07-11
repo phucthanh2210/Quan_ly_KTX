@@ -567,3 +567,45 @@ async function loadDeadlockLogs() {
     });
   } catch (e) { console.error(e); }
 }
+
+async function hoanDoiGiaPhong() {
+  const p1 = document.getElementById('deadlock-phong1').value.trim();
+  const p2 = document.getElementById('deadlock-phong2').value.trim();
+  const statusDiv = document.getElementById('deadlock-status');
+  const btn = document.getElementById('btn-hoandoi');
+
+  if (!p1 || !p2) {
+    showToast('Vui lòng nhập mã 2 phòng', 'error');
+    return;
+  }
+
+  // Update UI to show processing
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang chờ (5s)...';
+  statusDiv.style.display = 'block';
+  statusDiv.innerHTML = `
+    <div style="color: var(--warning-color); margin-bottom: 8px;">
+      <i class="fa-solid fa-hourglass-half fa-spin"></i> Đang gọi SP (chờ 5 giây) để hoán đổi <strong>${p1}</strong> và <strong>${p2}</strong>...
+    </div>
+    <div class="text-hint">Hãy nhanh tay thực hiện thao tác tương tự trên thiết bị khác với phòng ngược lại (<strong>${p2}</strong> và <strong>${p1}</strong>) để tạo Deadlock!</div>
+  `;
+
+  try {
+    const res = await apiCall('/phong/hoandoi-gia', 'POST', { maPhong1: p1, maPhong2: p2 });
+    
+    // Check if error or success based on message
+    if (res.message.includes('✅')) {
+      statusDiv.innerHTML = `<div style="color: var(--success-color);"><i class="fa-solid fa-check-circle"></i> ${res.message}</div>`;
+      showToast(res.message);
+    } else {
+      statusDiv.innerHTML = `<div style="color: var(--danger-color);"><i class="fa-solid fa-times-circle"></i> ${res.message}</div>`;
+      showToast(res.message, 'error');
+    }
+  } catch (e) {
+    statusDiv.innerHTML = `<div style="color: var(--danger-color);"><i class="fa-solid fa-times-circle"></i> Lỗi: ${e.message}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Hoán đổi giá (chờ 5s)';
+    loadDeadlockLogs(); // Refresh logs to show the new deadlock/success event
+  }
+}
