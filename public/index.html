@@ -456,33 +456,6 @@
     </div>
   </div>
 
-  <!-- Modal Chuyển Phòng (Savepoint) -->
-  <div id="modal-chuyen-phong" class="modal-overlay">
-    <div class="modal-content glass-panel">
-      <div class="modal-header">
-        <h3>Chuyển Phòng (Savepoint / Rollback to SP)</h3>
-        <button class="close-btn" onclick="closeModal('modal-chuyen-phong')">&times;</button>
-      </div>
-      <div class="modal-body">
-        <form id="form-chuyen-phong" onsubmit="event.preventDefault(); submitChuyenPhong();">
-          <input type="hidden" id="chuyen-sv-ma">
-          <div class="form-group">
-            <label>Phòng Mới</label>
-            <input type="text" id="chuyen-p-ma" placeholder="Nhập mã phòng mới..." required>
-          </div>
-          <div class="text-hint mb-3">
-            Hệ thống sẽ trừ chỗ phòng cũ tạo <strong>SAVEPOINT</strong>. 
-            Nếu phòng mới đầy hoặc sai khu vực sẽ <strong>ROLLBACK TO SAVEPOINT</strong>.
-          </div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-outline" onclick="closeModal('modal-chuyen-phong')">Hủy</button>
-            <button type="submit" class="btn btn-info">Chuyển Phòng</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Notification -->
   <div id="toast-container" class="toast-container"></div>
 

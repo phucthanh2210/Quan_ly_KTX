@@ -320,9 +320,7 @@ function renderSinhVienTable(data) {
         <td>${sv.SoDienThoai}</td>
         <td><span class="badge badge-info">${sv.MaPhong}</span></td>
         <td>
-          <button class="btn btn-sm btn-info" onclick="openChuyenPhong('${sv.MaSV}')">
-            <i class="fa-solid fa-exchange-alt"></i> Chuyển P.
-          </button>
+
           <button class="btn btn-sm btn-danger ml-2" onclick="xoaSinhVien('${sv.MaSV}')">
             <i class="fa-solid fa-trash"></i>
           </button>
