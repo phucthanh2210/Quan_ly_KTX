@@ -291,6 +291,8 @@ async function xoaPhong(maPhong) {
 // SINH VIÊN
 // ==========================================
 
+let currentSinhVienList = [];
+
 async function loadSinhVien() {
   try {
     const data = await apiCall('/sinhvien');
@@ -304,6 +306,7 @@ function renderSinhVienTable(data) {
   
   // Handle case where data is a single object from search
   const list = Array.isArray(data) ? data : (data.ThongBao ? [] : [data]);
+  currentSinhVienList = list;
   
   if (data.ThongBao) {
     tbody.innerHTML = `<tr><td colspan="7" class="text-center">${data.ThongBao}</td></tr>`;
@@ -320,7 +323,9 @@ function renderSinhVienTable(data) {
         <td>${sv.SoDienThoai}</td>
         <td><span class="badge badge-info">${sv.MaPhong}</span></td>
         <td>
-
+          <button class="btn btn-sm btn-warning" onclick="openSuaSinhVien('${sv.MaSV}')">
+            <i class="fa-solid fa-pen-to-square"></i>
+          </button>
           <button class="btn btn-sm btn-danger ml-2" onclick="xoaSinhVien('${sv.MaSV}')">
             <i class="fa-solid fa-trash"></i>
           </button>
@@ -353,6 +358,33 @@ async function filterSinhVienTheoPhong() {
   try {
     const data = await apiCall(`/sinhvien/phong/${maPhong}`);
     renderSinhVienTable(Array.isArray(data) ? data : [data]);
+  } catch (e) {}
+}
+
+function openSuaSinhVien(maSV) {
+  const sv = currentSinhVienList.find(s => s.MaSV === maSV);
+  if (sv) {
+    document.getElementById('edit-sv-ma').value = sv.MaSV;
+    document.getElementById('edit-sv-ten').value = sv.HoVaTen;
+    document.getElementById('edit-sv-diachi').value = sv.DiaChi || '';
+    document.getElementById('edit-sv-sdt').value = sv.SoDienThoai || '';
+    openModal('modal-sua-sinhvien');
+  }
+}
+
+async function submitSuaSinhVien() {
+  const maSV = document.getElementById('edit-sv-ma').value;
+  const svData = {
+    hoVaTen: document.getElementById('edit-sv-ten').value,
+    diaChi: document.getElementById('edit-sv-diachi').value,
+    soDienThoai: document.getElementById('edit-sv-sdt').value
+  };
+
+  try {
+    const res = await apiCall(`/sinhvien/${maSV}`, 'PUT', svData);
+    showToast(res.message);
+    closeModal('modal-sua-sinhvien');
+    loadSinhVien();
   } catch (e) {}
 }
 
