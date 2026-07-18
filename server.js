@@ -87,10 +87,17 @@ app.get('/api/sinhvien/search', async (req, res) => {
       return res.status(400).json({ error: 'Vui lòng cung cấp mã sinh viên hoặc tên' });
     }
     
-    // Do Procedure có thể chạy nhiều lệnh (CREATE TABLE, INSERT, DO SLEEP) sinh ra nhiều kết quả (OkPacket)
-    // Nên ta phải tìm kết quả đầu tiên là Mảng (Array) thực sự chứa dữ liệu
-    const resultData = rows.find(r => Array.isArray(r));
-    res.json(resultData || rows[0]);
+    // Procedure có thể trả về nhiều Result Set (vd: Đọc lần 1, Đọc lần 2 thành các mảng riêng biệt)
+    // Ta lọc ra tất cả các kết quả là Mảng (Array), sau đó gộp chung chúng lại với nhau (flatten)
+    const allResultSets = rows.filter(r => Array.isArray(r));
+    let finalData = [];
+    if (allResultSets.length > 0) {
+      finalData = allResultSets.flat();
+    } else {
+      finalData = rows[0];
+    }
+    
+    res.json(finalData);
 
   } catch (error) {
     res.status(500).json({ error: error.message });
