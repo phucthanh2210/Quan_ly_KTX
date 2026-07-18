@@ -78,15 +78,20 @@ app.get('/api/sinhvien', async (req, res) => {
 app.get('/api/sinhvien/search', async (req, res) => {
   const { maSV, ten } = req.query;
   try {
+    let rows;
     if (maSV) {
-      const [rows] = await pool.query('CALL TimSinhVien(?)', [maSV]);
-      res.json(rows[0]);
+      [rows] = await pool.query('CALL TimSinhVien(?)', [maSV]);
     } else if (ten) {
-      const [rows] = await pool.query('CALL TimSinhVienTheoTen(?)', [ten]);
-      res.json(rows[0]);
+      [rows] = await pool.query('CALL TimSinhVienTheoTen(?)', [ten]);
     } else {
-      res.status(400).json({ error: 'Vui lòng cung cấp mã sinh viên hoặc tên' });
+      return res.status(400).json({ error: 'Vui lòng cung cấp mã sinh viên hoặc tên' });
     }
+    
+    // Do Procedure có thể chạy nhiều lệnh (CREATE TABLE, INSERT, DO SLEEP) sinh ra nhiều kết quả (OkPacket)
+    // Nên ta phải tìm kết quả đầu tiên là Mảng (Array) thực sự chứa dữ liệu
+    const resultData = rows.find(r => Array.isArray(r));
+    res.json(resultData || rows[0]);
+
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
