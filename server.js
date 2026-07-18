@@ -108,7 +108,17 @@ app.get('/api/sinhvien/search', async (req, res) => {
 app.get('/api/sinhvien/phong/:maPhong', async (req, res) => {
   try {
     const [rows] = await pool.query('CALL TimSinhVienTheoPhong(?)', [req.params.maPhong]);
-    res.json(rows[0]);
+    
+    // Gộp tất cả kết quả trả về từ Procedure (để lấy cả Lần 1 và Lần 2)
+    const allResultSets = rows.filter(r => Array.isArray(r));
+    let finalData = [];
+    if (allResultSets.length > 0) {
+      finalData = allResultSets.flat();
+    } else {
+      finalData = rows[0];
+    }
+    
+    res.json(finalData);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
